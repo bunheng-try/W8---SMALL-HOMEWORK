@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:flutter/material.dart';
 import '../../../../data/repositories/songs/song_repository.dart';
 import '../../../states/player_state.dart';
@@ -7,6 +9,8 @@ class LibraryViewModel extends ChangeNotifier {
   final SongRepository songRepository;
   final PlayerState playerState;
   List<Song>? _songs;
+  bool _isloading = true;
+  String? _error;
 
   LibraryViewModel({required this.songRepository, required this.playerState}) {
     playerState.addListener(notifyListeners);
@@ -15,7 +19,9 @@ class LibraryViewModel extends ChangeNotifier {
     _init();
   }
 
-  List<Song> get songs => _songs == null ? [] : _songs!;
+  List<Song>? get songs => _songs;
+  bool get isloading => _isloading;
+  String? get error => _error;
 
   @override
   void dispose() {
@@ -25,9 +31,17 @@ class LibraryViewModel extends ChangeNotifier {
 
   void _init() async {
     // 1 - Fetch songs
-    _songs = await songRepository.fetchSongs();
-
-    // 2 - notify listeners
+    try {
+      _isloading = true;
+      notifyListeners();
+      _songs = await songRepository.fetchSongs();
+      _error = null;
+      // 2 - notify listeners
+    } catch (e) {
+      _error = e.toString();
+      _songs = null;
+    }
+    _isloading = false;
     notifyListeners();
   }
 
